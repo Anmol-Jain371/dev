@@ -1,0 +1,215 @@
+Alright, dude! For Program 6, we'll do everything manually, step by step, exactly like your lab manual. No one-shot script.
+We need two accounts: Docker Hub and GitHub. I'll use your existing GitHub username and an example Docker Hub username throughout.
+
+Credential | Value
+GitHub username | Anmol-Jain371
+Docker Hub username | anmoldevops (example)
+Repository name | program-6
+Image name | program-6
+Password | Personal Access Token (PAT)
+
+You must use your actual account username and generated tokens. I don't have personal GitHub or Docker Hub credentials to share, and invented credentials won't work.
+
+Program 6 – Deploy an Automated Build Pipeline using Docker Hub
+
+PART A — GitHub setup
+
+Step 1: Create a GitHub repository
+Open GitHub – New Repository (https://github.com/new).
+Repository name: program-6
+Visibility: Public
+Add README: No
+Add .gitignore: No
+License: None
+Click Create repository.
+
+Step 2: Generate a GitHub PAT
+Open GitHub Personal Access Tokens (https://github.com/settings/tokens).
+Select Generate new token → Generate new token (classic).
+Enter the following details:
+Note: DevOps Lab
+Expiration: 7 days
+repo: Select
+write:packages: Select
+read:packages: Select
+Click Generate token and copy it somewhere secure.
+We will use this token when logging into GHCR and, if required, pushing source code to GitHub.
+
+PART B — Docker Hub setup
+
+Step 3: Create a Docker Hub account
+Open Docker Hub (https://hub.docker.com/).
+Sign in or create an account. For example:
+Username: anmoldevops
+Use your actual Docker Hub username in the remaining commands.
+
+Step 4: Create a Docker Hub repository
+Go to Repositories → Create repository.
+Repository name: program-6
+Visibility: Public
+Click Create.
+
+Step 5: Generate Docker Hub PAT
+Open Docker Hub Personal Access Tokens (https://app.docker.com/settings/personal-access-tokens).
+Click Generate new token.
+Description: DevOps Lab
+Expiration: 7 days
+Permissions: Read & Write
+Generate and copy the token securely.
+Now our account setup is complete. We have two separate PATs.
+
+PART C — Create the application
+
+Step 6: Create the project folder
+Open VS Code terminal or Git Bash.
+mkdir program-6
+cd program-6
+npm init -y
+npm install express
+
+Step 7: Create index.js
+const express = require("express");
+const app = express();
+app.get("/", (req, res) => {
+    res.send("Hello from Docker Hub!");
+});
+app.listen(3000);
+
+Step 8: Create Dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+EXPOSE 3000
+CMD ["node", "index.js"]
+
+Step 9: Create .gitignore
+node_modules/
+
+Step 10: Create .dockerignore
+node_modules/
+.git/
+
+Final project structure:
+program-6/
+├── index.js
+├── Dockerfile
+├── package.json
+├── package-lock.json
+├── .gitignore
+├── .dockerignore
+└── node_modules/
+
+PART D — Build the Docker image
+
+Step 11: Build
+docker build -t program-6 .
+
+Step 12: Verify the image
+docker images
+Expected output:
+REPOSITORY   TAG      IMAGE ID
+program-6    latest   xxxxxxxxxxxx
+
+PART E — Push image to Docker Hub
+
+Step 13: Login to Docker Hub
+docker login -u anmoldevops
+It will ask:
+Password:
+Paste your Docker Hub PAT, not your GitHub PAT.
+Expected output:
+Login Succeeded
+Note: The password will not be visible while typing or pasting. That's normal.
+
+Step 14: Tag the image
+docker tag program-6 anmoldevops/program-6:latest
+
+Step 15: Push the image
+docker push anmoldevops/program-6:latest
+Wait until the upload finishes.
+
+Step 16: Verify Docker Hub
+Open Docker Hub (https://hub.docker.com/) and navigate to your program-6 repository.
+Under Tags, you should see:
+latest
+Docker Hub part completed.
+
+PART F — Push image to GitHub Container Registry
+
+Step 17: Login to GHCR
+docker login ghcr.io -u Anmol-Jain371
+When prompted for the password, paste your GitHub PAT.
+Expected output:
+Login Succeeded
+
+Step 18: Tag the image
+docker tag program-6 ghcr.io/anmol-jain371/program-6:latest
+Important: The image tag must use a lowercase GitHub username.
+
+Step 19: Push the image
+docker push ghcr.io/anmol-jain371/program-6:latest
+
+Step 20: Verify GHCR
+Open Your GitHub Packages (https://github.com/Anmol-Jain371?tab=packages).
+You should see a package named program-6.
+GHCR part completed.
+
+PART G — Push source code to GitHub
+
+Step 21: Initialize Git
+git init
+
+Step 22: Add files
+git add .
+
+Step 23: Commit
+git commit -m "Initial commit"
+
+Step 24: Set the branch
+git branch -M main
+
+Step 25: Connect the repository
+git remote add origin https://github.com/Anmol-Jain371/program-6.git
+
+Step 26: Verify the remote
+git remote -v
+
+Step 27: Push source code
+git push -u origin main
+If asked for credentials:
+Username: Anmol-Jain371
+Password: Your GitHub PAT
+
+Step 28: Verify GitHub
+Open Program 6 GitHub Repository (https://github.com/Anmol-Jain371/program-6).
+All your source files should be visible.
+
+PART H — Run and verify the uploaded image (optional)
+
+Step 29: Pull the image from Docker Hub
+docker pull anmoldevops/program-6:latest
+
+Step 30: Run the container
+docker run -d --name container-6 -p 3006:3000 anmoldevops/program-6:latest
+Open http://localhost:3006.
+Expected output:
+Hello from Docker Hub!
+
+Final output to show your professor:
+Docker image -> docker images
+Uploaded Docker image -> Docker Hub → Tags
+Uploaded GHCR image -> GitHub → Packages
+Uploaded source code -> GitHub → program-6
+Running application (optional) -> localhost:3006
+
+Quick revision for the lab exam:
+The entire program is essentially four operations.
+1. Create application and Dockerfile -> 2. Build and push image to Docker Hub -> 3. Push image to GHCR -> 4. Push source code to GitHub
+
+Important things to remember:
+Docker Hub login → Docker Hub PAT.
+GHCR login → GitHub PAT.
+Git push → GitHub authentication.
+Never upload your PATs to GitHub.

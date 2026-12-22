@@ -1,0 +1,70 @@
+(
+set -e
+
+mkdir -p program-10
+cd program-10
+
+cat > deployment.yaml <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx
+          ports:
+            - containerPort: 80
+EOF
+
+cat > service.yaml <<'EOF'
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
+    - port: 80
+      targetPort: 80
+  type: NodePort
+EOF
+
+minikube start --driver=docker --cpus=2 --memory=4096
+
+kubectl apply -f deployment.yaml
+kubectl apply -f service.yaml
+
+kubectl rollout status deployment/nginx-deployment --timeout=300s
+
+echo "===== PODS ====="
+kubectl get pods
+
+echo "===== NODES ====="
+kubectl get nodes
+
+echo "===== SERVICES ====="
+kubectl get svc
+
+echo "===== DEPLOYMENTS ====="
+kubectl get deployments
+
+echo "===== LOGS ====="
+kubectl logs deployment/nginx-deployment
+
+echo "===== POD DESCRIPTION ====="
+kubectl describe pods -l app=nginx
+
+echo "===== OPENING WEB APPLICATION ====="
+minikube service nginx-service
+)

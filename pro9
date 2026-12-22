@@ -1,0 +1,114 @@
+(
+set -e
+
+mkdir -p program-9
+cd program-9
+
+# Create namespaces.yaml
+cat > namespaces.yaml <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+EOF
+
+# Create pods.yaml
+cat > pods.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-pod
+  namespace: dev
+  labels:
+    app: frontend
+    env: dev
+spec:
+  containers:
+    - name: frontend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-pod
+  namespace: dev
+  labels:
+    app: backend
+    env: dev
+spec:
+  containers:
+    - name: backend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-pod
+  namespace: prod
+  labels:
+    app: frontend
+    env: prod
+spec:
+  containers:
+    - name: frontend
+      image: nginx
+      ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend-pod
+  namespace: prod
+  labels:
+    app: backend
+    env: prod
+spec:
+  containers:
+    - name: backend
+      image: nginx
+      ports:
+        - containerPort: 80
+EOF
+
+# Start Minikube
+minikube start --driver=docker
+
+# Apply YAML files
+kubectl apply -f namespaces.yaml
+kubectl apply -f pods.yaml
+
+# Wait for Pods
+kubectl wait --for=condition=Ready pod/frontend-pod pod/backend-pod -n dev --timeout=300s
+kubectl wait --for=condition=Ready pod/frontend-pod pod/backend-pod -n prod --timeout=300s
+
+echo "===== NAMESPACES ====="
+kubectl get namespaces
+
+echo "===== DEV PODS ====="
+kubectl get pods -n dev
+
+echo "===== PROD PODS ====="
+kubectl get pods -n prod
+
+echo "===== FRONTEND IN DEV ====="
+kubectl get pods -n dev -l app=frontend
+
+echo "===== BACKEND IN PROD ====="
+kubectl get pods -n prod -l app=backend
+
+echo "===== ALL FRONTEND PODS ====="
+kubectl get pods -A -l app=frontend
+
+echo "===== ALL PODS WITH LABELS ====="
+kubectl get pods -A --show-labels
+)

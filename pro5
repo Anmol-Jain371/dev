@@ -1,0 +1,47 @@
+(
+set -e
+
+mkdir -p program-5
+cd program-5
+
+cat > Dockerfile <<'EOF'
+FROM jenkins/jenkins:lts
+USER root
+RUN apt-get update && apt-get install -y docker.io
+USER jenkins
+EOF
+
+cat > docker-compose.yml <<'EOF'
+services:
+  jenkins:
+    build: .
+    image: program5-jenkins:latest
+    container_name: jenkins-ci
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
+EOF
+
+docker compose up -d --build
+
+docker ps
+
+echo "Waiting for Jenkins to start..."
+
+for i in {1..60}; do
+    if docker exec jenkins-ci test -s /var/jenkins_home/secrets/initialAdminPassword; then
+        echo "Jenkins Administrator Password:"
+        docker exec jenkins-ci cat /var/jenkins_home/secrets/initialAdminPassword
+        break
+    fi
+    sleep 5
+done
+
+echo "Open http://localhost:8080"
+)

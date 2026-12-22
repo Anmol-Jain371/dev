@@ -1,0 +1,51 @@
+(
+set -e
+
+mkdir -p program-4
+cd program-4
+
+npm init -y
+npm install express@4
+
+cat > index.js <<'EOF'
+const express = require("express");
+const app = express();
+
+app.get("/", (req, res) => {
+    res.send("Hello from Git + Docker Integration!");
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+EOF
+
+cat > Dockerfile <<'EOF'
+FROM node:18 AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+
+FROM node:18-slim
+WORKDIR /app
+COPY --from=build /app /app
+EXPOSE 3000
+CMD ["node", "index.js"]
+EOF
+
+echo "node_modules/" > .gitignore
+
+cat > .dockerignore <<'EOF'
+node_modules/
+.git/
+EOF
+
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+
+git remote add origin https://github.com/Anmol-Jain371/program-4.git
+git push -u origin main
+)
